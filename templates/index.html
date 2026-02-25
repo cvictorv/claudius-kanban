@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanban Board</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+        }
+        
+        /* Auth Screen */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .auth-box {
+            background: #16213e;
+            padding: 40px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        
+        .auth-box h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #fff;
+        }
+        
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .auth-tab {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: #0f3460;
+            color: #888;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .auth-tab.active {
+            background: #e94560;
+            color: #fff;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #aaa;
+            font-size: 14px;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            background: #1a1a2e;
+            color: #fff;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+        
+        .password-wrapper {
+            position: relative;
+        }
+        
+        .password-wrapper input {
+            padding-right: 50px;
+        }
+        
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 13px;
+            padding: 4px 8px;
+        }
+        
+        .password-toggle:hover {
+            color: #e94560;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #e94560;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .btn:hover {
+            background: #ff6b6b;
+        }
+        
+        .error-msg {
+            background: #ff4757;
+            color: #fff;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            text-align: center;
+            display: none;
+        }
+        
+        /* Main App */
+        .app-container {
+            display: none;
+        }
+        
+        .header {
+            background: #16213e;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .user-info {
+            color: #aaa;
+        }
+        
+        .logout-btn {
+            padding: 8px 16px;
+            background: #e94560;
+            border: none;
+            border-radius: 6px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .board {
+            display: flex;
+            gap: 20px;
+            padding: 30px;
+            overflow-x: auto;
+            min-height: calc(100vh - 70px);
+        }
+        
+        .column {
+            flex: 0 0 300px;
+            background: #16213e;
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .column-header {
+            padding: 10px;
+            font-weight: 600;
+            font-size: 15px;
+            border-bottom: 2px solid #0f3460;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .task-count {
+            background: #0f3460;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            color: #aaa;
+        }
+        
+        .column-tasks {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 200px;
+        }
+        
+        .column-tasks.drag-over {
+            background: rgba(233, 69, 96, 0.1);
+            border-radius: 8px;
+        }
+        
+        .task-card {
+            background: #1a1a2e;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 12px;
+            cursor: grab;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-left: 4px solid #6b7280;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        
+        .task-card.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+        
+        .task-title {
+            font-weight: 500;
+            margin-bottom: 8px;
+            word-break: break-word;
+        }
+        
+        .task-description {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 10px;
+            word-break: break-word;
+        }
+        
+        .task-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+        
+        .task-category {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .task-due {
+            color: #888;
+        }
+        
+        .task-due.overdue {
+            color: #ff4757;
+        }
+        
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        
+        .task-card:hover .task-actions {
+            opacity: 1;
+        }
+        
+        .task-action-btn {
+            padding: 4px 8px;
+            border: none;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            background: #0f3460;
+            color: #aaa;
+        }
+        
+        .task-action-btn:hover {
+            background: #e94560;
+            color: #fff;
+        }
+        
+        .task-action-btn.delete:hover {
+            background: #ff4757;
+        }
+        
+        /* Add Task */
+        .add-task-btn {
+            padding: 10px;
+            border: 2px dashed #0f3460;
+            border-radius: 8px;
+            background: transparent;
+            color: #666;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+        
+        .add-task-btn:hover {
+            border-color: #e94560;
+            color: #e94560;
+        }
+        
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-overlay.active {
+            display: flex;
+        }
+        
+        .modal {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal h2 {
+            margin-bottom: 20px;
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .modal-actions .btn {
+            flex: 1;
+        }
+        
+        .btn-secondary {
+            background: #0f3460;
+        }
+        
+        .btn-secondary:hover {
+            background: #1a4a7a;
+        }
+        
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            background: #1a1a2e;
+            color: #fff;
+            font-size: 16px;
+        }
+        
+        select:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+        
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            background: #1a1a2e;
+            color: #fff;
+            font-size: 16px;
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .board {
+                padding: 15px;
+            }
+            .column {
+                flex: 0 0 280px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Auth Screen -->
+    <div class="auth-container" id="authScreen">
+        <div class="auth-box">
+            <h1>📋 Kanban Board</h1>
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="showAuthTab('login')">Login</button>
+                <button class="auth-tab" onclick="showAuthTab('register')">Register</button>
+            </div>
+            <div class="error-msg" id="authError"></div>
+            
+            <!-- Login Form -->
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" name="username" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" name="password" id="loginPassword" required autocomplete="current-password">
+                        <button type="button" class="password-toggle" onclick="togglePassword('loginPassword', this)">Show</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn">Login</button>
+            </form>
+            
+            <!-- Register Form -->
+            <form id="registerForm" style="display:none" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" name="username" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>Display Name</label>
+                    <input type="text" name="display_name" placeholder="Optional">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" name="password" id="registerPassword" required autocomplete="new-password">
+                        <button type="button" class="password-toggle" onclick="togglePassword('registerPassword', this)">Show</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn">Create Account</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Main App -->
+    <div class="app-container" id="appContainer">
+        <header class="header">
+            <h1>📋 Kanban Board</h1>
+            <div class="header-right">
+                <span class="user-info">Logged in as <strong id="userName"></strong></span>
+                <button class="logout-btn" onclick="handleLogout()">Logout</button>
+            </div>
+        </header>
+        
+        <div class="board" id="board">
+            <!-- Columns will be generated here -->
+        </div>
+    </div>
+    
+    <!-- Task Modal -->
+    <div class="modal-overlay" id="taskModal">
+        <div class="modal">
+            <h2 id="modalTitle">Add Task</h2>
+            <form id="taskForm" onsubmit="handleTaskSubmit(event)">
+                <input type="hidden" name="task_id" id="taskId">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" name="title" id="taskTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea name="description" id="taskDescription"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select name="category" id="taskCategory">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Due Date</label>
+                    <input type="date" name="due_date" id="taskDueDate">
+                </div>
+                <input type="hidden" name="column" id="taskColumn" value="inbox">
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let currentUser = null;
+        let tasks = [];
+        let columns = [];
+        let categories = [];
+        let draggedTask = null;
+        
+        // Toggle password visibility
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.textContent = 'Hide';
+            } else {
+                input.type = 'password';
+                btn.textContent = 'Show';
+            }
+        }
+        
+        // Auth
+        function showAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.auth-tab:${tab === 'login' ? 'first' : 'last'}-child`).classList.add('active');
+            document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+            document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+            document.getElementById('authError').style.display = 'none';
+        }
+        
+        function showAuthError(msg) {
+            const el = document.getElementById('authError');
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
+        
+        async function handleLogin(e) {
+            e.preventDefault();
+            const form = e.target;
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        username: form.username.value,
+                        password: form.password.value
+                    })
+                });
+                if (!res.ok) throw new Error((await res.json()).detail);
+                const data = await res.json();
+                currentUser = data.user;
+                showApp();
+            } catch (err) {
+                showAuthError(err.message);
+            }
+        }
+        
+        async function handleRegister(e) {
+            e.preventDefault();
+            const form = e.target;
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        username: form.username.value,
+                        password: form.password.value,
+                        display_name: form.display_name.value || null
+                    })
+                });
+                if (!res.ok) throw new Error((await res.json()).detail);
+                showAuthTab('login');
+                document.getElementById('loginForm').username.value = form.username.value;
+            } catch (err) {
+                showAuthError(err.message);
+            }
+        }
+        
+        async function handleLogout() {
+            await fetch('/api/logout', {method: 'POST'});
+            currentUser = null;
+            document.getElementById('authScreen').style.display = 'flex';
+            document.getElementById('appContainer').style.display = 'none';
+        }
+        
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/me');
+                if (res.ok) {
+                    currentUser = await res.json();
+                    showApp();
+                }
+            } catch (err) {
+                // Not logged in
+            }
+        }
+        
+        function showApp() {
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'block';
+            document.getElementById('userName').textContent = currentUser.display_name;
+            loadTasks();
+        }
+        
+        // Tasks
+        async function loadTasks() {
+            try {
+                const res = await fetch('/api/tasks');
+                const data = await res.json();
+                tasks = data.tasks;
+                columns = data.columns;
+                categories = data.categories;
+                renderBoard();
+                populateCategorySelect();
+            } catch (err) {
+                console.error('Failed to load tasks:', err);
+            }
+        }
+        
+        function renderBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            
+            columns.forEach(col => {
+                const colTasks = tasks.filter(t => t.column === col.id);
+                const colEl = document.createElement('div');
+                colEl.className = 'column';
+                colEl.innerHTML = `
+                    <div class="column-header">
+                        <span>${col.name}</span>
+                        <span class="task-count">${colTasks.length}</span>
+                    </div>
+                    <div class="column-tasks" data-column="${col.id}">
+                        ${colTasks.map(task => renderTaskCard(task)).join('')}
+                    </div>
+                    <button class="add-task-btn" onclick="openAddModal('${col.id}')">+ Add Task</button>
+                `;
+                board.appendChild(colEl);
+            });
+            
+            // Setup drag and drop
+            setupDragDrop();
+        }
+        
+        function renderTaskCard(task) {
+            const category = categories.find(c => c.id === task.category) || categories[0];
+            const isOverdue = task.due_date && new Date(task.due_date) < new Date();
+            
+            return `
+                <div class="task-card" draggable="true" data-task-id="${task.id}" style="border-left-color: ${category.color}">
+                    <div class="task-title">${escapeHtml(task.title)}</div>
+                    ${task.description ? `<div class="task-description">${escapeHtml(task.description)}</div>` : ''}
+                    <div class="task-meta">
+                        <span class="task-category" style="background: ${category.color}20; color: ${category.color}">${category.name}</span>
+                        ${task.due_date ? `<span class="task-due ${isOverdue ? 'overdue' : ''}">${formatDate(task.due_date)}</span>` : ''}
+                    </div>
+                    <div class="task-actions">
+                        <button class="task-action-btn" onclick="openEditModal('${task.id}')">Edit</button>
+                        <button class="task-action-btn delete" onclick="deleteTask('${task.id}')">Delete</button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function setupDragDrop() {
+            document.querySelectorAll('.task-card').forEach(card => {
+                card.addEventListener('dragstart', (e) => {
+                    draggedTask = e.target.dataset.taskId;
+                    e.target.classList.add('dragging');
+                });
+                card.addEventListener('dragend', (e) => {
+                    e.target.classList.remove('dragging');
+                    draggedTask = null;
+                });
+            });
+            
+            document.querySelectorAll('.column-tasks').forEach(col => {
+                col.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    col.classList.add('drag-over');
+                });
+                col.addEventListener('dragleave', () => {
+                    col.classList.remove('drag-over');
+                });
+                col.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    col.classList.remove('drag-over');
+                    if (draggedTask) {
+                        await updateTask(draggedTask, {column: col.dataset.column});
+                    }
+                });
+            });
+        }
+        
+        function populateCategorySelect() {
+            const select = document.getElementById('taskCategory');
+            select.innerHTML = categories.map(c => 
+                `<option value="${c.id}">${c.name}</option>`
+            ).join('');
+        }
+        
+        // Modal
+        function openAddModal(column) {
+            document.getElementById('modalTitle').textContent = 'Add Task';
+            document.getElementById('taskId').value = '';
+            document.getElementById('taskTitle').value = '';
+            document.getElementById('taskDescription').value = '';
+            document.getElementById('taskCategory').value = 'general';
+            document.getElementById('taskDueDate').value = '';
+            document.getElementById('taskColumn').value = column;
+            document.getElementById('taskModal').classList.add('active');
+        }
+        
+        function openEditModal(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            
+            document.getElementById('modalTitle').textContent = 'Edit Task';
+            document.getElementById('taskId').value = task.id;
+            document.getElementById('taskTitle').value = task.title;
+            document.getElementById('taskDescription').value = task.description || '';
+            document.getElementById('taskCategory').value = task.category || 'general';
+            document.getElementById('taskDueDate').value = task.due_date || '';
+            document.getElementById('taskColumn').value = task.column;
+            document.getElementById('taskModal').classList.add('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('taskModal').classList.remove('active');
+        }
+        
+        async function handleTaskSubmit(e) {
+            e.preventDefault();
+            const form = e.target;
+            const taskId = form.task_id.value;
+            
+            const taskData = {
+                title: form.title.value,
+                description: form.description.value,
+                category: form.category.value,
+                due_date: form.due_date.value || null,
+                column: form.column.value
+            };
+            
+            try {
+                if (taskId) {
+                    await updateTask(taskId, taskData);
+                } else {
+                    await fetch('/api/tasks', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(taskData)
+                    });
+                    await loadTasks();
+                }
+                closeModal();
+            } catch (err) {
+                console.error('Failed to save task:', err);
+            }
+        }
+        
+        async function updateTask(taskId, updates) {
+            await fetch(`/api/tasks/${taskId}`, {
+                method: 'PATCH',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(updates)
+            });
+            await loadTasks();
+        }
+        
+        async function deleteTask(taskId) {
+            if (!confirm('Delete this task?')) return;
+            await fetch(`/api/tasks/${taskId}`, {method: 'DELETE'});
+            await loadTasks();
+        }
+        
+        // Helpers
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+        
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+        }
+        
+        // Init
+        checkAuth();
+        
+        // Close modal on outside click
+        document.getElementById('taskModal').addEventListener('click', (e) => {
+            if (e.target.id === 'taskModal') closeModal();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Kanban data — excluded from version control (contains personal task data)
+data.json
+kanban.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+
+# OS
+.DS_Store

@@ -1,0 +1,15 @@
+[Unit]
+Description=Kanban Board
+After=network.target
+
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/Users/ec2-user/.openclaw/workspace/kanban
+ExecStart=/opt/homebrew/bin/python3 -m uvicorn main:app --host 127.0.0.1 --port 8420
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
